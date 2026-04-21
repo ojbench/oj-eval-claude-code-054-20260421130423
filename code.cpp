@@ -292,15 +292,25 @@ struct Parser {
         return Frac::fromInt(0);
     }
 
-    // parse product/division with implicit multiplication
-    Frac parseProduct() {
+    // parse consecutive atoms forming an implicit-multiplication chain (higher precedence than * and /)
+    Frac parseChain() {
         Frac left = parseAtom();
+        while (true) {
+            if (!startsAtomAhead()) break;
+            Frac r = parseAtom();
+            left = left * r;
+        }
+        return left;
+    }
+
+    // parse product/division where implicit chains have higher precedence
+    Frac parseProduct() {
+        Frac left = parseChain();
         while (true) {
             skipSpaces();
             if (i>=n) break;
-            if (s[i]=='*') { ++i; Frac r = parseAtom(); left = left * r; }
-            else if (s[i]=='/') { ++i; Frac r = parseAtom(); left = left / r; }
-            else if (startsAtomAhead()) { Frac r = parseAtom(); left = left * r; }
+            if (s[i]=='*') { ++i; Frac r = parseChain(); left = left * r; }
+            else if (s[i]=='/') { ++i; Frac r = parseChain(); left = left / r; }
             else break;
         }
         return left;
